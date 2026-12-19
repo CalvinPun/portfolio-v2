@@ -1,109 +1,3 @@
-// Ink values for one wing. Closed cells leave the veins between them intact.
-function wingTexture() {
-  const surface = document.createElement('canvas');
-  surface.width = 250;
-  surface.height = 340;
-  const pen = surface.getContext('2d', {willReadFrequently:true});
-  const gray = value => 'rgb(' + [value,value,value].join(',') + ')';
-  function fill(path, ink) {
-    pen.fillStyle = typeof ink === 'number' ? gray(ink) : ink;
-    pen.fill(new Path2D(path));
-  }
-  function spots(points, ink = 0) {
-    pen.fillStyle = gray(ink);
-    for (const [x,y,r,ry=r,a=0] of points) {
-      pen.beginPath();
-      pen.ellipse(x,y,1.15*r,1.15*ry,a,0,Math.PI*2);
-      pen.fill();
-    }
-  }
-  function wash(x,y,r) {
-    const gradient = pen.createRadialGradient(x,y,0,x,y,r);
-    gradient.addColorStop(0,gray(14));
-    gradient.addColorStop(.55,gray(68));
-    gradient.addColorStop(.84,gray(128));
-    gradient.addColorStop(1,gray(62));
-    return gradient;
-  }
-
-  // Scalloped hindwing and its fan of cells.
-  fill('M4 162 Q122 128 179 163 Q193 170 191 186 Q202 197 193 211 Q197 228 184 238 Q186 251 171 256 Q168 273 152 276 Q146 292 130 291 Q120 307 104 302 Q90 316 73 309 Q55 316 44 300 C17 279 12 233 4 162Z',244);
-  const lower = wash(80,222,98);
-  [
-    'M19 175 Q63 177 107 187 Q140 194 169 180 Q177 190 163 203 Q133 213 99 200Z',
-    'M102 206 Q144 217 163 209 Q169 220 149 233 Q126 232 102 206Z',
-    'M85 211 Q114 219 144 238 Q140 253 121 255 Q105 252 85 211Z',
-    'M66 209 Q92 227 115 259 Q111 275 91 274 Q73 256 66 209Z',
-    'M48 213 Q64 234 82 278 Q74 289 56 282 Q46 254 48 213Z',
-    'M17 186 Q41 217 41 269 Q24 252 17 186Z',
-    'M20 180 Q79 185 96 204 Q57 229 20 180Z'
-  ].forEach(d=>fill(d,lower));
-  spots([[43,282,3],[51,298,4],[66,295,5],[82,300,4],[93,286,5],[107,293,4],[119,280,5],[130,269,5],[146,264,4],[152,249,5],[166,247,3],[167,231,5],[181,221,4],[177,208,5],[184,193,3]]);
-
-  // Leading edge, discal cell, radial veins, and pale apical spots.
-  fill('M3 150 C37 90 155 6 227 4 Q250 2 244 26 C237 60 220 79 217 105 Q210 152 181 168 Q151 188 9 170Z',251);
-  const upper = wash(122,97,106);
-  [
-    'M26 132 Q92 57 174 29 Q147 47 131 69 Q76 88 26 132Z',
-    'M19 147 Q79 90 130 76 Q111 109 77 124Z',
-    'M22 152 Q98 120 120 102 Q137 116 136 128 Q90 145 22 152Z',
-    'M21 158 Q95 152 138 134 Q146 146 144 159 Q115 170 21 158Z',
-    'M129 96 Q139 74 158 60 L184 57 Q168 79 163 102 Q148 105 129 96Z',
-    'M133 104 Q155 111 188 105 Q194 116 180 128 L144 126Z',
-    'M145 133 L178 135 Q177 150 152 157Z'
-  ].forEach(d=>fill(d,upper));
-  spots([[152,53,5,11,.87],[170,40,5,10,.81],[188,31,5,10,.94],[206,24,5,7,.85],[225,16,4],[234,30,4],[220,40,5],[206,50,4],[193,67,6,12,.6],[182,87,7,11,.42],[200,89,5],[210,70,4],[223,56,3],[206,107,4,6],[201,124,4],[191,140,5],[181,153,4],[168,161,3],[151,169,3],[127,172,3]]);
-  return pen.getImageData(0,0,250,340).data;
-}
-
-function makeButterfly() {
-  const texture = wingTexture();
-  const wing = [];
-  const body = [];
-  const {sin,cos} = Math;
-  // Keep each character attached to its point on the wing through the flap.
-  for (let y=3;y<340;y+=6.3) {
-    for (let x=2.2;x<250;x+=4.45) {
-      const value = texture[4*(Math.floor(y)*250+Math.floor(x))];
-      if (!value) continue;
-      const noise = sin(x*372+y*923)*.5 + sin(x*y)*.5;
-      const ink = Math.max(1,Math.min(10, Math.round(value/25.5 + noise*1.5)));
-      wing.push([x,y-155,ink]);
-    }
-  }
-  for(let y=-29;y<=88;y+=5) {
-    const radius = y<-14 ? 7 : y<14 ? 10 : 8*Math.sqrt(1-(y-15)/74);
-    for(let x=-radius;x<=radius;x+=4) body.push([x,y,Math.abs(x)<3 ? 8:10]);
-  }
-  for (let i=0;i<18;i++) {
-    const u=i/17;
-    for (const side of [-1,1]) body.push([side*(2+46*u*u),-25-71*u+24*u**3,i===17?10:7]);
-  }
-  return function butterfly(ctx, stamp, t, rotation, tilt, pulse) {
-    const {width,height} = ctx.canvas;
-    const scale = Math.min(width/559,height/383);
-    const lift = .23 + .21*sin(t*2.6) + pulse*.93;
-    const turn = .33*sin(rotation);
-    const bank = .055*sin(t*1.4) + .42*sin(tilt);
-    ctx.save();
-    ctx.translate(width/2,height/2+scale*(sin(t*2)*3+4));
-    ctx.rotate(bank);
-    ctx.scale(scale,scale);
-    for (const side of [-1,1]) {
-      const angle = lift + side*turn;
-      for (const [x,y,ink] of wing) {
-        const fold = angle + .085*sin(y*.012+t*3) * (x/245);
-        const z = x*sin(fold);
-        const px = side*x*cos(fold);
-        const py = y*(1+.00038*z) - .12*z + x*.12*sin(tilt);
-        stamp(px,py,ink);
-      }
-    }
-    for(const [x,y,ink] of body) stamp(x,y,ink);
-    ctx.restore();
-  };
-}
-
 // Project a tube along a space curve. Only the nearest sample in a cell is visible.
 function drawKnot(ctx, stamp, shape, yaw, pitch) {
   const {sin,cos,sqrt,min,max} = Math;
@@ -162,4 +56,96 @@ function createStamp(ctx, color) {
     }
   }
   return (x,y,tone)=>ctx.drawImage(sheet,32*tone,0,32,32,x-4,y-4,8,8);
+}
+
+// Shared outlines let the same letter move between solid, vector and ASCII ink.
+const outlines = {
+  C: 'M118 51H94C90 36 81 29 65 29C42 29 33 47 33 74C33 101 43 119 65 119C81 119 91 111 95 96H118C113 124 94 140 65 140C30 140 10 115 10 74C10 34 31 8 65 8C94 8 113 24 118 51Z',
+  a: 'M101 24H117V124H101V108C93 120 80 126 64 126C31 126 12 103 12 74C12 44 32 22 64 22C80 22 93 28 101 40ZM65 37C42 37 29 52 29 74C29 96 42 111 65 111C86 111 101 95 101 74C101 53 86 37 65 37Z',
+  l: 'M27 9H75V105Q75 117 87 117H108V136H83Q53 136 53 108V28H27Z',
+  v: 'M5 21H36L64 96L93 21H123L80 127H48Z',
+  i: 'M17 49H77V115H112V136H17V115H53V70H17ZM49 20A15.5 15.5 0 1 0 80 20A15.5 15.5 0 1 0 49 20Z',
+  n: 'M14 23H37V37C45 26 57 20 73 20C99 20 114 37 114 64V126H90V69C90 50 82 41 66 41C48 41 38 54 38 73V126H14Z',
+  P: 'M17 10H69C101 10 118 27 118 54C118 81 99 98 69 98H42V138H17ZM42 32V76H68C84 76 93 68 93 54C93 40 84 32 68 32Z',
+  u: 'M15 22H33V80C33 102 43 111 60 111C80 111 95 96 95 74V22H113V124H96V107C88 120 74 127 56 127C30 127 15 111 15 84Z'
+};
+
+// The points are placed at actual extrema of the two outline specimens.
+const nodes = {
+  a: [[12,74,12,44,12,103],[64,22,32,22,80,22],[64,126,31,126,80,126],
+      [29,74],[65,37],[65,111],[101,74,101,53,101,95],[101,24],[117,24],[101,124],[117,124]],
+  u: [[15,22],[33,22],[95,22],[113,22],[15,84,15,111],[33,80],[60,111,43,111,80,111],
+      [95,74],[56,127,30,127,74,127],[113,124],[96,124]]
+};
+
+function specimen(letter, style, id) {
+  const path = outlines[letter];
+  const solid = '<path fill="currentColor" fill-rule="evenodd" d="'+path+'"/>';
+  let ink = solid;
+  if (style==='path') {
+    const handles = nodes[letter] || [];
+    ink = '<path class="guides" d="M0 22H128M0 126H128M14 0V148M114 0V148"/>'+
+      '<path d="'+path+'" fill="var(--paper-window)" fill-rule="evenodd" stroke="var(--ink)" stroke-width="1.45"/>';
+    for(const [x,y,...points] of handles) {
+      for(let j=0;j<points.length;j+=2) {
+        const a=points[j], b=points[j+1];
+        ink+='<g class="handles"><path d="M'+x+' '+y+'L'+a+' '+b+'"/><circle cx="'+a+'" cy="'+b+'" r="2.3"/></g>';
+      }
+      ink+='<rect class="anchor" x="'+(x-2.5)+'" y="'+(y-2.5)+'" width="5" height="5"/>';
+    }
+  } else if (style==='outline') {
+    ink = [8,4,0].map(offset=>'<path transform="translate('+offset+' '+offset+')" stroke="currentColor" stroke-width="1.45" fill-rule="evenodd" fill="'+(offset?'var(--paper-window)':'currentColor')+'" d="'+path+'"/>').join('');
+  } else if (style==='ascii') {
+    const chars=['0%1x+01#','+0#1*01@','*11%#0+x','10*x01#+'];
+    const lines=Array.from({length:30},(_,j)=>'<text x="0" y="'+(j*6)+'" fill="currentColor">'+chars[j%4].repeat(5)+'</text>').join('');
+    ink='<clipPath id="cut'+id+'"><path clip-rule="evenodd" d="'+path+'"/></clipPath>'+
+      '<g clip-path="url(#cut'+id+')"><rect width="128" height="148" fill="currentColor" opacity=".17"/><g class="texture">'+lines+'</g></g>';
+  }
+  return '<svg viewBox="0 0 128 148" aria-hidden="true">'+ink+'</svg>';
+}
+
+// A two-strand, low-contrast band of type, sampled on a fixed grid. Its phase
+// changes with time and the pointer bends the band near the cursor.
+function makeField(canvas) {
+  const ctx=canvas.getContext('2d');
+  let width, height, dx, dy;
+  const alphabet=' .,:-~+*01xo#';
+  function size() {
+    const scale = Math.min(window.devicePixelRatio||1,2);
+    width=canvas.clientWidth;
+    height=canvas.clientHeight;
+    canvas.width=width*scale;
+    canvas.height=height*scale;
+    ctx.setTransform(scale,0,0,scale,0,0);
+    dx=width<700?7:10;
+    dy=dx*1.4;
+    ctx.font=dy+'px Menlo,monospace';
+    ctx.textBaseline='middle';
+  }
+  function paint(t,px,py,color) {
+    ctx.clearRect(0,0,width,height);
+    ctx.fillStyle=color;
+    const amplitude=Math.min(height*.2,width*.16);
+    const band=Math.min(height*.18,width*.15);
+    for(let x=0;x<width;x+=dx) {
+      const u=x/width;
+      const phase=9*u + .35*t;
+      const influence=Math.exp(-45*(u-px-.5)**2);
+      const center = height*(.5+py*.28*influence);
+      const a=center+amplitude*Math.sin(phase);
+      const b=center+amplitude*.84*Math.sin(phase+2.1+.5*Math.cos(t*.27));
+      const radius=band*(.66+.25*Math.sin(phase*2.1));
+      const start=Math.max(0,Math.floor((Math.min(a,b)-radius)/dy));
+      const end=Math.min(height,Math.max(a,b)+radius);
+      for(let y=start*dy;y<=end;y+=dy){
+        const d=Math.min(Math.abs(a-y),Math.abs(b-y))/radius;
+        if(d>=1) continue;
+        const strength=(1-d)**1.5;
+        const n=1+Math.floor(strength*10+.9*Math.sin(x*.12+y*.05+t));
+        ctx.globalAlpha=.17+strength*.62;
+        ctx.fillText(alphabet[n],x,y);
+      }
+    }
+  }
+  return {size,paint};
 }

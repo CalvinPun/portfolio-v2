@@ -4,13 +4,12 @@
 <link rel="stylesheet" href="style.css"></head>
 <body id="top">
   <div class="hero">
+    <canvas class="field" aria-hidden="true"></canvas>
     <header>
-      <a href="#top" aria-label="Calvin Pun home" class="logo">
-        <svg viewBox="0 0 62 30" fill="currentColor" aria-hidden="true">
-          <path d="M5 0H24V6H7V24H24V30H5V25H0V5H5ZM27 0H47V5H52V15H47V20H34V30H27ZM34 6V14H45V6Z" fill-rule="evenodd"/>
-          <path fill="var(--accent)" d="M55 23h7v7h-7z"/>
-        </svg>
-      </a>
+      <div class="clock">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20M4 6.5Q12 9 20 6.5M4 17.5Q12 15 20 17.5"/></svg>
+        <span>New York, NY</span> <time></time>
+      </div>
       <nav aria-label="Main">
         <a href="#work">Work</a>
         <a href="#about">About</a>
@@ -19,67 +18,55 @@
     </header>
 
     <div class="composition">
-      <div class="intro">
-        <div class="role">
+      <h1>Calvin Pun</h1>
+      <div class="studio" role="group" aria-label="Interactive letters spelling Calvin Pun">
+        <div class="letters"></div>
+        <div class="window palette" role="group" aria-label="Ink color">
+          <div class="grip" title="Drag palette" aria-hidden="true"></div>
+          <button aria-label="Lavender" style="--swatch:#bcabfa"></button>
+          <button aria-label="Periwinkle" style="--swatch:#9575ff"></button>
+          <button aria-label="Violet" style="--swatch:#7446ed" aria-pressed="true"></button>
+          <button aria-label="Indigo" style="--swatch:#4523ad"></button>
+          <button aria-label="Black" style="--swatch:#201d29"></button>
+        </div>
+
+        <figure class="window art">
+          <figcaption class="bar">
+            <span id="filename" aria-live="polite">knot.ascii</span>
+            <button id="shape" title="Change ASCII shape" aria-label="Change ASCII shape">
+              <svg viewBox="0 0 20 20"><path d="M2 5h2c5 0 6 10 11 10h3m-3-3 3 3-3 3M2 15h2c2 0 3-1.4 4-3m4-4c1-1.6 2-3 4-3h2m-3-3 3 3-3 3"/></svg>
+            </button>
+          </figcaption>
+          <canvas tabindex="0" aria-label="Interactive ASCII knot"></canvas>
+        </figure>
+        <div class="window role">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M10 0h4v7h2V5h2V3h4v4h-2v2h-3v1h7v4h-7v1h3v2h2v4h-4v-2h-2v-2h-2v7h-4v-7H8v2H6v2H2v-4h2v-2h3v-1H0v-4h7V9H4V7H2V3h4v2h2v2h2z"/>
           </svg>
           Software Engineer
         </div>
-        <h1>Calvin Pun</h1>
-        <div class="social">
-          <a href="https://github.com/CalvinPun">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
-          <a href="https://linkedin.com/in/calvinpun">LinkedIn <svg aria-hidden="true"><use href="#external"/></svg></a>
-        </div>
-      </div>
-
-      <div class="studio" role="group" aria-label="Interactive ASCII studio">
-        <div class="window glyph">
-          <div class="bar">
-            <span id="glyph-label">C.glyph</span>
-            <button id="letter" title="Change letter" aria-label="Change letter">
-              <svg viewBox="0 0 20 20"><path d="M16.5 8a7 7 0 1 0 0 5M12 8h5V3"/></svg>
-            </button>
-          </div>
-          <svg class="specimen" aria-hidden="true" viewBox="0 0 132 138">
-            <path class="guide" d="M0 19H132M0 119H132M17 0V138M107 0V138"/>
-            <g id="outline"></g>
-          </svg>
+        <div class="window player" role="group" aria-label="Animation controls">
+          <button id="replay" aria-label="Reset and replay" title="Reset and replay">
+            <svg viewBox="0 0 20 20"><path d="M3 9a7 7 0 1 1 1 5M3 4v6h6"/></svg>
+          </button>
+          <button id="pause" title="Pause motion" aria-label="Pause motion">
+            <svg viewBox="0 0 20 20"><path class="pause-icon" d="M5 4h3.4v12H5zM12 4h3.4v12H12z"/><path class="play-icon" d="M5 3l11 7-11 7Z"/></svg>
+          </button>
+          <div class="meter" aria-hidden="true" title="Drag controls"></div>
+          <button id="remix" title="Remix letters" aria-label="Remix letters">
+            <svg viewBox="0 0 20 20"><path d="M2 5h2c5 0 6 10 11 10h3m-3-3 3 3-3 3M2 15h2c2 0 3-1.4 4-3m4-4c1-1.6 2-3 4-3h2m-3-3 3 3-3 3"/></svg>
+          </button>
         </div>
 
-        <figure class="window art">
-          <figcaption class="bar">
-            <span id="filename" aria-live="polite">monarch.ascii</span>
-            <button id="shape" title="Change shape" aria-label="Change shape">
-              <svg viewBox="0 0 20 20"><path d="M2 5h2c5 0 6 10 11 10h3m-3-3 3 3-3 3M2 15h2c2 0 3-1.4 4-3m4-4c1-1.6 2-3 4-3h2m-3-3 3 3-3 3"/></svg>
-            </button>
-            <button id="pause" title="Pause animation" aria-label="Pause animation">
-              <svg viewBox="0 0 20 20"><path class="pause-icon" d="M7 4v12m6-12v12"/><path class="play-icon" d="M6 4l10 6-10 6Z"/></svg>
-            </button>
-          </figcaption>
-          <canvas tabindex="0" aria-label="Interactive ASCII butterfly"></canvas>
-        </figure>
-
-        <div class="window palette" role="group" aria-label="Ink color">
-          <div class="grip" title="Drag palette" aria-hidden="true"></div>
-          <button aria-label="Lavender" style="--swatch:#c9baff"></button>
-          <button aria-label="Periwinkle" style="--swatch:#9980ff"></button>
-          <button aria-label="Violet" style="--swatch:#7142f5" aria-pressed="true"></button>
-          <button aria-label="Indigo" style="--swatch:#4523ad"></button>
-          <button aria-label="Black" style="--swatch:#201d29"></button>
-        </div>
-
-        <button type="button" class="reset" hidden>Reset layout</button>
         <svg class="cursor" aria-hidden="true" viewBox="0 0 34 44">
           <path d="M2 2h3v3h3v3h3v3h3v3h3v3h3v3h3v3h3v3h3v3H18v4h3v5h2v4h-7v-4h-2v-4h-2v-4H9v3H6v3H2z"/>
         </svg>
       </div>
     </div>
-
     <div class="baseline">
-      <div class="clock">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20M4 6.5Q12 9 20 6.5M4 17.5Q12 15 20 17.5"/></svg>
-        <span>New York, NY</span> <time></time>
+      <div class="social">
+        <a href="https://github.com/CalvinPun">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+        <a href="https://linkedin.com/in/calvinpun">LinkedIn <svg aria-hidden="true"><use href="#external"/></svg></a>
       </div>
       <a class="scroll" href="#work">Scroll to explore
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16m-6-6 6 6 6-6"/></svg>

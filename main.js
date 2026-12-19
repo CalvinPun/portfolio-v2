@@ -14,138 +14,125 @@ for(const [name,desc,body,url,link,color,path] of projects){
 const hero = document.querySelector('.hero');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 let paused = motion.matches;
-const heading = document.querySelector('h1');
-const nameText = heading.textContent;
-heading.setAttribute('aria-label', nameText);
-const letters = [...nameText].map((letter, index) => {
-  const span = document.createElement('span');
-  span.textContent = letter === ' ' ? '\u00a0' : letter;
-  span.setAttribute('aria-hidden', 'true');
-  span.dataset.glyph = '#+%x:@ *=M'[index];
-  return span;
+const studio = document.querySelector('.studio');
+const letters = document.querySelector('.letters');
+const easing = 'cubic-bezier(.18,.78,.2,1)';
+
+// Left, top, width, height, stacking order, ink and optional phone coordinates.
+// The two words share a baseline range but keep independent rhythms.
+const layout = [
+  [0,  143,147,211,3,'violet'],
+  [140,208,140,184,4,'path'],
+  [272,117,111,204,2,'black'],
+  [376,177,137,185,4,'ascii'],
+  [507,108,108,208,2,'gold'],
+  [608,171,138,187,3,'black'],
+  [793,122,144,217,2,'outline', 40,414],
+  [931,192,133,182,4,'path', 179,465],
+  [1058,139,141,191,2,'black', 307,423]
+];
+const inks = ['violet','black','ascii','gold','outline'];
+const nameText = document.querySelector('h1').textContent.replace(/\s/g,'');
+const glyphs = layout.map(([x,y,w,h,z,initial,mx=x,my=y],index) => {
+  const letter = nameText[index];
+  const panel = document.createElement('div');
+  panel.className='window letter'+([0,2,4,7].includes(index)?' tint':'');
+  panel.style.cssText='--left:'+x+';--top:'+y+';--w:'+w+';--h:'+h+';--z:'+z+';--mx:'+mx+';--my:'+my;
+  panel.innerHTML='<div class="bar"><span></span><button type="button"></button></div>'+
+    '<button class="drawing" type="button" aria-label="Change style of '+letter+'" title="Change letter style"></button>';
+  const label = panel.querySelector('span');
+  const collapse = panel.querySelector('.bar button');
+  const drawing = panel.querySelector('.drawing');
+  const variants = nodes[letter] ? ['path',...inks] : inks;
+  function render(style, animate=true) {
+    drawing.dataset.style=style;
+    drawing.innerHTML=specimen(letter,style,index);
+    label.textContent=letter+'.'+(style==='ascii'?'ascii':style==='path'?'path':'glyph');
+    if(animate && !paused) drawing.animate([
+      {opacity:.25,translate:'0 18%'},{opacity:1,translate:'0 0'}
+    ], {duration:360,easing});
+  }
+  function minimize(value) {
+    panel.classList.toggle('compact',value);
+    collapse.title=(value?'Restore ':'Minimize ')+letter;
+    collapse.setAttribute('aria-label',collapse.title);
+    collapse.setAttribute('aria-expanded',!value);
+  }
+  collapse.onclick=()=>minimize(!panel.classList.contains('compact'));
+  drawing.onclick=()=>render(variants[(variants.indexOf(drawing.dataset.style)+1)%variants.length]);
+  render(initial,false);
+  minimize(false);
+  letters.append(panel);
+  return {panel,render,initial,minimize};
 });
-heading.replaceChildren(...letters);
+hero.classList.add('ready');
 
-function rollName(event) {
-  if (paused || motion.matches || heading.getAnimations({subtree:true}).length) return;
-  letters.forEach((letter, index) => {
-    const rest = { transform: 'translateY(0)' };
-    const glyph = { transform: 'translateY(100%)' };
-    // On hover, scroll each letter out and back without a sudden text swap.
-    const frames = event ? [rest, glyph, rest] : [glyph, rest];
-    letter.animate(frames, {
-      duration: event ? 560 : 420,
-      delay: 38 * index,
-      fill: 'backwards',
-      easing: event ? 'ease-in-out' : 'cubic-bezier(.2,.75,.24,1)'
-    });
-  });
-}
-heading.addEventListener('pointerenter', rollName);
-rollName();
-
-// Outline coordinates and the corresponding control handles.
-const glyphs = {
-  C: {
-    path: 'M107 49C102 29 86 19 64 19C34 19 17 39 17 69C17 100 35 119 64 119C87 119 102 107 107 87H92C87 99 79 106 64 106C44 106 32 92 32 69C32 47 44 32 64 32C79 32 88 38 92 49Z',
-    handles:[[64,19,34,19,86,19],[17,69,17,39,17,100],[64,119,35,119,87,119],[32,69,32,47,32,92],[107,49],[92,49],[107,87],[92,87],[64,106],[64,32]]
-  },
-  P: {
-    path: 'M28 119V19H70C95 19 107 32 107 51C107 71 93 84 70 84H43V119ZM43 32V71H70C85 71 92 64 92 51C92 39 85 32 70 32Z',
-    handles:[[28,119],[28,19],[70,19,95,19],[107,51,107,32,107,71],[70,84,93,84],[43,84],[43,119],[43,32],[43,71],[70,71],[92,51,92,39,92,64],[70,32]]
-  }
-};
-function showLetter(name) {
-  const glyph = glyphs[name];
-  const outline = document.querySelector('#outline');
-  document.querySelector('#glyph-label').textContent = name + '.glyph';
-  let markup = '<path fill="var(--paper)" fill-rule="evenodd" stroke-width="1.2" d="'+glyph.path+'"/>';
-  for(const [x,y,...points] of glyph.handles) {
-    for(let i=0;i<points.length;i+=2) {
-      const a=points[i], b=points[i+1];
-      markup += '<path stroke-width=".8" d="M'+x+' '+y+'L'+a+' '+b+'"/><circle cx="'+a+'" cy="'+b+'" r="2.1" fill="white"/>';
-    }
-    markup += '<rect x="'+(x-2)+'" y="'+(y-2)+'" width="4" height="4" fill="var(--accent)"/>';
-  }
-  outline.innerHTML=markup;
-}
-showLetter('C');
-const letterButton = document.querySelector('#letter');
-letterButton.onclick = () => {
-  showLetter(document.querySelector('#glyph-label').textContent==='C.glyph' ? 'P' : 'C');
-  if (!paused) letterButton.querySelector('svg').animate([{transform:'rotate(-180deg)'},{transform:'rotate(0)'}],{duration:300});
-};
-
-const canvas = document.querySelector('canvas');
-const ctx = canvas.getContext('2d');
-const butterfly = makeButterfly();
-const filenames = ['monarch','trefoil','infinity','wave-ring'];
-const swatches = document.querySelectorAll('.palette button');
-let stamp, shape = 0, yaw = 0, pitch = 0, elapsed = 0, flapTime = -1;
-
+const field=makeField(document.querySelector('.field'));
+const canvas=document.querySelector('.art canvas');
+const ctx=canvas.getContext('2d');
+const swatches=[...document.querySelectorAll('.palette button')];
+const shapes=['knot','loop','wave'];
+let stamp, color, shape=0, yaw=0, pitch=.24, spin;
+let elapsed=0, targetX=0, targetY=0, px=0, py=0;
 function draw() {
+  if(!canvas.width || !canvas.height) return;
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  if(shape===0) {
-    const phase = Math.min(1,(elapsed-flapTime)/.8);
-    const pulse = Math.sin(phase*Math.PI*2)**2 * (1-phase);
-    butterfly(ctx,stamp,elapsed,yaw,pitch,pulse);
-  } else {
-    drawKnot(ctx,stamp,shape,yaw,pitch+.24);
-  }
+  drawKnot(ctx,stamp,shape+1,yaw,pitch);
+}
+function paintField() {
+  field.paint(elapsed,px,py,color);
 }
 function setColor(button) {
-  const ink = button.style.getPropertyValue('--swatch');
-  hero.style.setProperty('--accent',ink);
-  for (const item of swatches) item.setAttribute('aria-pressed',item===button);
-  stamp = createStamp(ctx,ink);
+  color=button.style.getPropertyValue('--swatch');
+  hero.style.setProperty('--accent',color);
+  for(const item of swatches) item.setAttribute('aria-pressed',item===button);
+  stamp=createStamp(ctx,color);
   draw();
+  paintField();
 }
-for (const button of swatches) button.onclick = () => setColor(button);
-setColor(document.querySelector('.palette [aria-pressed=true]'));
-
-new ResizeObserver(([entry]) => {
-  const {width,height} = entry.contentRect;
-  const scale = Math.min(3,Math.max(2,window.devicePixelRatio));
-  canvas.width = Math.round(width*scale);
-  canvas.height = Math.round(height*scale);
+for(const button of swatches) button.onclick=()=>setColor(button);
+field.size();
+setColor(swatches[2]);
+new ResizeObserver(()=>{
+  field.size();
+  paintField();
+}).observe(hero);
+new ResizeObserver(([entry])=>{
+  const {width,height}=entry.contentRect;
+  const scale=Math.max(2,Math.min(3,window.devicePixelRatio));
+  canvas.width=Math.round(width*scale);
+  canvas.height=Math.round(height*scale);
   draw();
 }).observe(canvas);
 
 function showShape(index) {
-  shape = index;
-  yaw = pitch = 0;
-  const file = filenames[index];
-  document.querySelector('#filename').textContent = file+'.ascii';
-  canvas.setAttribute('aria-label','ASCII '+file+'. Drag or use arrow keys to rotate. Press Enter to change shape.');
+  shape=index;
+  yaw=0;
+  pitch=.24;
+  document.querySelector('#filename').textContent=shapes[index]+'.ascii';
+  canvas.setAttribute('aria-label','ASCII '+shapes[index]+'. Drag or use arrow keys to rotate. Press Enter to change shape.');
   draw();
 }
 showShape(0);
 function cycle() {
-  showShape((shape+1)%filenames.length);
-  if (!paused) canvas.animate([{opacity:.15,transform:'scale(.92)'},{opacity:1,transform:'scale(1)'}],
-    {duration:340,easing:'cubic-bezier(.15,.75,.27,1)'});
+  showShape((shape+1)%shapes.length);
+  if(!paused) canvas.animate([{opacity:.1,scale:'.8'},{opacity:1,scale:'1'}],{duration:320,easing});
 }
-document.querySelector('#shape').onclick = cycle;
-
-let drag;
-canvas.onpointerenter = e => {
-  if (!paused && e.pointerType==='mouse' && elapsed-flapTime>.9) flapTime=elapsed;
-};
-canvas.onpointerdown = e => {
+document.querySelector('#shape').onclick=cycle;
+canvas.onpointerdown=e=>{
   if(!e.isPrimary || e.button!==0) return;
-  drag = e;
+  spin=e;
   canvas.setPointerCapture(e.pointerId);
-  if (!paused && elapsed-flapTime>.4) flapTime=elapsed;
 };
-canvas.onpointermove = e => {
-  if(!drag || drag.pointerId!==e.pointerId) return;
-  yaw+=(e.clientX-drag.clientX)*.026;
-  pitch+=(e.clientY-drag.clientY)*.012;
-  drag=e;
-  if (paused) draw();
+canvas.onpointermove=e=>{
+  if(!spin || spin.pointerId!==e.pointerId) return;
+  yaw+=(e.clientX-spin.clientX)*.042;
+  pitch+=(e.clientY-spin.clientY)*.023;
+  spin=e;
+  draw();
 };
-canvas.onlostpointercapture = () => drag=null;
-canvas.onkeydown = e => {
+canvas.onlostpointercapture=()=>spin=null;
+canvas.onkeydown=e=>{
   if(e.key==='Enter') cycle();
   if(!e.key.startsWith('Arrow')) return;
   e.preventDefault();
@@ -154,121 +141,154 @@ canvas.onkeydown = e => {
   draw();
 };
 
-// Keep the window controls reachable after dragging or resizing the stage.
-const studio = document.querySelector('.studio');
-const layers = [...studio.querySelectorAll('.glyph,.art,.palette,.cursor')];
-const reset = studio.querySelector('.reset');
-const positions = [];
-let restoring;
-function resetLayout(animate) {
-  clearTimeout(restoring);
-  if (animate && !paused) {
-    studio.classList.add('restoring');
-    restoring = setTimeout(()=>studio.classList.remove('restoring'),400);
-  }
-  for (const restore of positions) restore();
+// Only the title bars and grips capture dragging, leaving touch scrolling
+// available over the glyphs, and the meter controls outside the drag stack.
+const panels=[...studio.querySelectorAll('.window')];
+const player=document.querySelector('.player');
+const cursor=studio.querySelector('.cursor');
+let front=10;
+const clamp=(n,low,high)=>Math.max(low,Math.min(n,high));
+function removeOffset(panel) {
+  panel.style.removeProperty('--x');
+  panel.style.removeProperty('--y');
+  panel.style.removeProperty('z-index');
+}
+function restorePositions() {
+  for(const panel of panels) removeOffset(panel);
   studio.classList.remove('moved');
-  reset.hidden = true;
+  front=10;
 }
-reset.onclick = () => resetLayout(true);
-studio.addEventListener('keydown',event=>{
-  if (event.key==='Escape') resetLayout(true);
-});
-new ResizeObserver(()=>resetLayout(false)).observe(studio);
-
-function bringForward(panel) {
-  if (panel.classList.contains('palette')) return;
-  for (const item of studio.querySelectorAll('.art,.glyph')) {
-    item.style.zIndex = item===panel ? 2 : 1;
-  }
-}
-const clamp = (x,lo,hi) => Math.max(lo,Math.min(x,hi));
-for (const panel of studio.querySelectorAll('.window')) {
-  const handle = panel.querySelector('.bar,.grip');
-  let start, x=0, y=0;
-  function position(left,top) {
-    x=clamp(left,-panel.offsetLeft,studio.clientWidth-panel.offsetWidth-panel.offsetLeft);
-    y=clamp(top,-panel.offsetTop,studio.clientHeight-panel.offsetHeight-panel.offsetTop);
-    panel.style.setProperty('--x',x+'px');
-    panel.style.setProperty('--y',y+'px');
-  }
-  positions.push(() => {
-    panel.style.zIndex='';
-    position(0,0);
-  });
-  handle.onpointerdown = e => {
-    if (!e.isPrimary || e.button!==0 || e.target.closest('button')) return;
-    studio.classList.remove('restoring');
+new ResizeObserver(restorePositions).observe(studio);
+for(const panel of panels) {
+  const handle=panel.querySelector('.bar,.grip,.meter') || panel;
+  let start;
+  handle.onpointerdown=e=>{
+    if(!e.isPrimary || e.button!==0 || e.target.closest('button')) return;
+    start={
+      x:e.clientX-(parseFloat(panel.style.getPropertyValue('--x'))||0),
+      y:e.clientY-(parseFloat(panel.style.getPropertyValue('--y'))||0),
+      left:-panel.offsetLeft, top:-panel.offsetTop,
+      right:studio.clientWidth-panel.offsetLeft-panel.offsetWidth,
+      bottom:studio.clientHeight-panel.offsetTop-panel.offsetHeight
+    };
     handle.setPointerCapture(e.pointerId);
-    start={x:e.clientX-x,y:e.clientY-y};
   };
-  handle.onpointermove = e => {
-    if (!start || !handle.hasPointerCapture(e.pointerId)) return;
-    bringForward(panel);
-    studio.classList.add('moved');
-    reset.hidden=false;
-    position(e.clientX-start.x,e.clientY-start.y);
+  handle.onpointermove=e=>{
+    if(!start || !handle.hasPointerCapture(e.pointerId)) return;
+    if(!start.dragging) {
+      start.dragging=true;
+      studio.classList.add('moved');
+      if(panel!==player) panel.style.zIndex=++front;
+    }
+    panel.style.setProperty('--x',clamp(e.clientX-start.x,start.left,start.right)+'px');
+    panel.style.setProperty('--y',clamp(e.clientY-start.y,start.top,start.bottom)+'px');
   };
-  handle.onlostpointercapture = () => start=null;
-  handle.ondblclick = e => {
-    if(!e.target.closest('button')) resetLayout(true);
-  };
-  panel.onfocusin = () => {
-    if(!reset.hidden) bringForward(panel);
+  handle.onlostpointercapture=()=>start=null;
+  handle.ondblclick=e=>{ if(!e.target.closest('button')) removeOffset(panel) };
+  panel.onfocusin=()=>{
+    if(panel!==player && studio.classList.contains('moved')) panel.style.zIndex=++front;
   };
 }
+studio.addEventListener('keydown',e=>{if(e.key==='Escape') restorePositions()});
 
-let targetX=0,targetY=0,px=0,py=0;
-hero.onpointermove = e => {
-  if(e.pointerType!=='mouse' || paused) return;
-  const bounds = hero.getBoundingClientRect();
-  targetX = (e.clientX-bounds.left)/bounds.width-.5;
-  targetY = (e.clientY-bounds.top)/bounds.height-.5;
+const meter=document.querySelector('.meter');
+const bars=Array.from({length:13},()=>meter.appendChild(document.createElement('i')));
+hero.onpointermove=e=>{
+  if(paused || e.pointerType!=='mouse') return;
+  const bounds=hero.getBoundingClientRect();
+  targetX=(e.clientX-bounds.left)/bounds.width-.5;
+  targetY=(e.clientY-bounds.top)/bounds.height-.5;
 };
-hero.onpointerleave = () => targetX=targetY=0;
-function parallax(dt) {
-  if (Math.abs(targetX-px)+Math.abs(targetY-py)<.001) return;
-  const ease=1-Math.exp(-dt*6);
-  px+=(targetX-px)*ease;
-  py+=(targetY-py)*ease;
-  layers.forEach((layer,i) => {
-    const speed=[-14,8,21,66][i];
-    layer.style.setProperty('--dx',(px*speed).toFixed(2)+'px');
-    layer.style.setProperty('--dy',(py*speed).toFixed(2)+'px');
+hero.onpointerleave=()=>targetX=targetY=0;
+const layers=[...panels,cursor];
+function positionLayers() {
+  const scale=Math.min(1,studio.clientWidth/1100);
+  layers.forEach((layer,i)=>{
+    const rate=layer===cursor?46:i%2===0?7:-5;
+    const drift=layer===player?0:Math.sin(elapsed*1.2+i*1.53)*2.4;
+    layer.style.setProperty('--dx',(px*rate*scale).toFixed(2)+'px');
+    layer.style.setProperty('--dy',((py*rate+drift)*scale).toFixed(2)+'px');
   });
 }
-
-let last, frameId, visible=false;
+let last, frameId, visible=false, nextPaint=0;
 function frame(now) {
-  const dt=last ? Math.min((now-last)/1000,.06) : 0;
+  const dt=last?Math.min((now-last)/1000,.06):0;
   last=now;
   elapsed+=dt;
-  if(!drag && shape) yaw+=dt*.48;
-  parallax(dt);
-  draw();
+  const ease=1-Math.exp(-dt*5);
+  px+=(targetX-px)*ease;
+  py+=(targetY-py)*ease;
+  positionLayers();
+  if(now>=nextPaint) {
+    paintField();
+    bars.forEach((bar,i)=>{
+      const value=.18+.72*Math.abs(Math.cos(i*.49+elapsed*3.6)*Math.sin(i*.24-elapsed*2.4));
+      bar.style.transform='scaleY('+value+')';
+    });
+    if(!spin) draw();
+    nextPaint=now+1000/30;
+  }
+  if(!spin) yaw+=dt*.84;
   frameId=requestAnimationFrame(frame);
 }
-const pause = document.querySelector('#pause');
+const pause=document.querySelector('#pause');
 function syncMotion() {
   cancelAnimationFrame(frameId);
   last=0;
   if(visible && !paused) frameId=requestAnimationFrame(frame);
   hero.classList.toggle('paused',paused);
-  pause.title=paused?'Play animation':'Pause animation';
+  hero.classList.toggle('offscreen',!visible);
+  pause.title=paused?'Play motion':'Pause motion';
   pause.setAttribute('aria-label',pause.title);
-  if(paused) hero.getAnimations({subtree:true}).forEach(animation=>animation.cancel());
+  if(paused) {
+    for(const animation of studio.getAnimations({subtree:true})) {
+      if(!animation.animationName) animation.cancel();
+    }
+  }
 }
 new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting;
   syncMotion();
-}).observe(studio);
+}).observe(hero);
 pause.onclick=()=>{ paused=!paused; syncMotion() };
 motion.addEventListener('change',()=>{ paused=motion.matches; syncMotion() });
 syncMotion();
 
-if(!paused) {
-  layers.forEach((layer,i) => layer.animate([
-    { opacity:0, translate:'0 22px', scale:'.96' },
-    { opacity:1, translate:'0 0', scale:'1' }
-  ],{duration:640,delay:90*i,fill:'backwards',easing:'cubic-bezier(.18,.8,.22,1)'}));
+function assemble() {
+  if(paused) return;
+  const parts=[...panels.filter(panel=>panel!==player),cursor];
+  parts.forEach((panel,index)=>{
+    for (const effect of panel.getAnimations()) effect.cancel();
+    const letter=index<glyphs.length;
+    const delay=letter ? 95+index*89 : (index-glyphs.length)*184;
+    panel.animate([
+      {opacity:0,translate:'0 22px',scale:'.87',clipPath:'inset(0 0 94% 0)'},
+      {opacity:1,offset:.45,clipPath:'inset(0 0 0 0)'},
+      {opacity:1,translate:'0 0',scale:'1',clipPath:'inset(0 -9% -9% 0)'}
+    ],{duration:515,delay,fill:'backwards',easing});
+  });
 }
+let mix=0;
+function arrange(remix) {
+  restorePositions();
+  mix=remix?mix+1:0;
+  glyphs.forEach(({panel,initial,render,minimize},i)=>{
+    minimize(false);
+    render(remix?inks[(i*3+mix)%inks.length]:initial,false);
+    // Keep the knot clear of the n and alternate high/low title bars.
+    const amount = i===5 ? .55 : 1.65;
+    const shift = remix ? Math.sin(i*1.85+mix*2)*amount : 0;
+    panel.style.setProperty('--shift',shift.toFixed(2)+'cqw');
+  });
+  showShape(mix%shapes.length);
+  if(!remix) {
+    setColor(swatches[2]);
+    elapsed=px=py=0;
+    positionLayers();
+    paintField();
+  }
+  assemble();
+}
+document.querySelector('#replay').onclick=()=>arrange(false);
+document.querySelector('#remix').onclick=()=>arrange(true);
+assemble();
