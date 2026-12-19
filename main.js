@@ -12,6 +12,7 @@ for(const [name,desc,body,url,link,color,path] of projects){
 }
 
 const hero = document.querySelector('.hero');
+const intro = document.querySelector('.intro');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 let paused = motion.matches;
 const studio = document.querySelector('.studio');
@@ -240,13 +241,13 @@ const pause=document.querySelector('#pause');
 function syncMotion() {
   cancelAnimationFrame(frameId);
   last=0;
-  if(visible && !paused) frameId=requestAnimationFrame(frame);
+  if(visible && !paused && !intro.open) frameId=requestAnimationFrame(frame);
   hero.classList.toggle('paused',paused);
-  hero.classList.toggle('offscreen',!visible);
+  hero.classList.toggle('offscreen',!visible || intro.open);
   pause.title=paused?'Play motion':'Pause motion';
   pause.setAttribute('aria-label',pause.title);
   if(paused) {
-    for(const animation of studio.getAnimations({subtree:true})) {
+    for(const animation of hero.getAnimations({subtree:true})) {
       if(!animation.animationName) animation.cancel();
     }
   }
@@ -259,19 +260,69 @@ pause.onclick=()=>{ paused=!paused; syncMotion() };
 motion.addEventListener('change',()=>{ paused=motion.matches; syncMotion() });
 syncMotion();
 
-function assemble() {
-  if(paused) return;
-  const parts=panels.filter(panel=>panel!==player);
-  parts.forEach((panel,index)=>{
-    for (const effect of panel.getAnimations()) effect.cancel();
-    const letter=index<glyphs.length;
-    const delay=letter ? 95+index*89 : (index-glyphs.length)*184;
-    panel.animate([
-      {opacity:0,translate:'0 22px',scale:'.87',clipPath:'inset(0 0 94% 0)'},
-      {opacity:1,offset:.45,clipPath:'inset(0 0 0 0)'},
-      {opacity:1,translate:'0 0',scale:'1',clipPath:'inset(0 -9% -9% 0)'}
-    ],{duration:515,delay,fill:'backwards',easing});
+// Milliseconds from the first title bar. Alternate across the two words,
+// then bring up the tools around them. Remix uses a shorter cadence.
+const entrances=[
+  // C    a    l    v    i    n    P    u    n    palette knot bio  controls
+  [ 275, 745, 410,   0, 540, 875, 145, 615, 345, 1130, 985, 1270, 1420],
+  [ 465, 165, 805, 580,   0, 325, 655, 245, 910, 1010, 1125, 1290, 1420]
+];
+let sequence=0;
+function assemble(start=0) {
+  const beats=entrances[sequence++%entrances.length];
+  const pace=start ? 1 : .48;
+  const effects=[];
+  let settled=start;
+  function play(element,frames,delay,duration,easing='linear') {
+    for(const effect of element.getAnimations()) effect.cancel();
+    effects.push(element.animate(frames,{delay,duration,easing,fill:'backwards'}));
+    settled=Math.max(settled,delay+duration);
+  }
+  panels.forEach((panel,i)=>{
+    if(panel===player && !start) return;
+    const delay=start+beats[i]*pace;
+    if(!panel.querySelector('.bar')) {
+      // The palette and transport are single horizontal strips.
+      play(panel,[
+        {visibility:'hidden',clipPath:'inset(-8px 50%)'},
+        {visibility:'visible',clipPath:'inset(-8px)'}
+      ],delay,245*pace,'cubic-bezier(.2,.8,.25,1)');
+      return;
+    }
+    // Restore the title bar at its actual size, unroll the paper, then
+    // draw the contents in scan lines without scaling the type.
+    const folded='calc(var(--title) + 2 * var(--border))';
+    play(panel,[
+      {visibility:'hidden',height:folded,easing:'step-end'},
+      {visibility:'visible',height:folded,offset:.01},
+      {height:folded,offset:.18,easing:'cubic-bezier(.22,.66,.2,1)'},
+      {height:'var(--open-height)'}
+    ],delay,285*pace);
+    play(panel.lastElementChild,[
+      {clipPath:'inset(0 0 100% 0)'},
+      {clipPath:'inset(0)'}
+    ],delay+175*pace,165*pace,'steps(9)');
   });
+  if(start) {
+    const fade='cubic-bezier(.32,0,.25,1)';
+    // Fade back to the field's underlying CSS opacity. Both rows of links
+    // start together only once the field has reached full strength.
+    play(hero.querySelector('.field'),[{opacity:0,offset:0}],settled,900,fade);
+    const corners=settled;
+    for(const bar of hero.querySelectorAll('header,.baseline')) {
+      play(bar,[{opacity:0,visibility:'hidden'},{opacity:1,visibility:'visible'}],corners,1200,fade);
+    }
+  }
+  return effects;
+}
+function openPortfolio() {
+  if(paused) return;
+  if(!intro.showModal || !window.Path2D || window.scrollY>0) {
+    assemble();
+    return;
+  }
+  playIntro(intro,color,assemble,syncMotion);
+  syncMotion();
 }
 let mix=0;
 function arrange(remix) {
@@ -287,14 +338,16 @@ function arrange(remix) {
     panel.style.setProperty('--shift',shift.toFixed(2)+'cqw');
   });
   showShape(mix%shapes.length);
-  if(!remix) {
-    setColor(defaultInk);
-    elapsed=px=py=0;
-    positionLayers();
-    paintField();
+  if(remix) {
+    if(!paused) assemble();
+    return;
   }
-  assemble();
+  setColor(defaultInk);
+  elapsed=px=py=0;
+  positionLayers();
+  paintField();
+  openPortfolio();
 }
 document.querySelector('#replay').onclick=()=>arrange(false);
 document.querySelector('#remix').onclick=()=>arrange(true);
-assemble();
+if(!location.hash || location.hash==='#top') openPortfolio();

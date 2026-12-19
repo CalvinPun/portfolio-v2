@@ -17,7 +17,36 @@ a:hover,button:hover { color:var(--action) }
 svg { display:block }
 .mono,footer { font:14px var(--mono) }
 
-.hero {
+.intro {
+  position:fixed; inset:0; margin:0; padding:0; border:0; outline:0;
+  width:100%; height:100%; max-width:none; max-height:none;
+  background:transparent; color:var(--ink); overflow:hidden;
+  user-select:none; -webkit-user-select:none; cursor:none;
+}
+.intro::backdrop { background:transparent }
+.intro-sheet { position:absolute; inset:0; background:var(--paper) }
+.intro .ribbon { position:absolute; inset:0; width:100%; height:100% }
+.intro .tile,.type-stack {
+  position:absolute; top:50%; left:50%; translate:-50% -50%;
+}
+.intro .tile { width:clamp(76px,12.5vmin,180px); aspect-ratio:1 }
+.type-stack { width:min(81vw,49vh) }
+.type-stack svg { width:100%; fill:none; stroke:currentColor; stroke-linecap:square }
+.intro .window {
+  --title:clamp(22px,3.65vmin,38px);
+  --border:clamp(1px,.15vmin,2px);
+  --shadow:clamp(2px,.38vmin,5px);
+  top:0; left:0; margin:0; overflow:hidden; contain:strict;
+  background:transparent; container-type:inline-size;
+}
+.intro .bar {
+  height:min(19cqw,var(--title)); background:var(--paper-window);
+  font:min(10cqw,clamp(11px,1.55vmin,17px)) var(--mono);
+  padding:0 .7em; cursor:inherit; white-space:nowrap;
+}
+.intro .bar span { font-size:1.26em }
+
+.hero,.intro {
   --violet:#7446ed;
   --black:#202020;
   --cornflower:#7dabe8;
@@ -30,6 +59,8 @@ svg { display:block }
   --rule:#5848860e;
   --grid:linear-gradient(var(--rule) 1px,transparent 1px),
          linear-gradient(90deg,var(--rule) 1px,transparent 1px);
+}
+.hero {
   color:var(--ink);
   position:relative;
   isolation:isolate;
@@ -109,7 +140,8 @@ h1 { text-align:center; font-size:10cqw }
   left:calc(var(--left) / 12 * 1%);
   top:calc(var(--top) / 12 * 1cqw);
   width:calc(var(--w) / 12 * 1%);
-  height:calc(var(--h) / 12 * 1cqw);
+  --open-height:calc(var(--h) / 12 * 1cqw);
+  height:var(--open-height);
   z-index:var(--z,1);
   border:var(--border) solid var(--rim);
   border-radius:clamp(3px,.35cqw,6px);
@@ -141,8 +173,13 @@ h1 { text-align:center; font-size:10cqw }
 .compact .bar button[aria-expanded=false]::before { content:'+' }
 .compact .bar { border-bottom:none }
 .compact > :not(.bar) { display:none }
+/* Unroll the frame over a full-size drawing. The canvas keeps its backing
+   resolution and the letters keep their proportions as each window opens. */
+.drawing,.art canvas,.bio-text {
+  width:100%; flex:none;
+  height:calc(var(--open-height) - var(--title) - 2 * var(--border));
+}
 .drawing {
-  width:100%; min-height:0; flex:1;
   display:grid; place-items:center; position:relative;
 }
 .drawing svg { width:100%; height:100%; position:absolute }
@@ -161,7 +198,7 @@ h1 { text-align:center; font-size:10cqw }
 .art {
   --left:635; --top:0; --w:152; --h:151; --z:1;
 }
-.art canvas { width:100%; flex:1; min-height:0; height:0; cursor:grab; touch-action:pan-y }
+.art canvas { cursor:grab; touch-action:pan-y }
 .art canvas:active { cursor:grabbing }
 .palette {
   --left:78; --top:59; --w:214; --h:47;
@@ -184,7 +221,7 @@ h1 { text-align:center; font-size:10cqw }
 .palette button:focus-visible { outline:2px dashed var(--ink); outline-offset:3px }
 .role { --left:324; --top:395; --w:226; --h:85 }
 .bio-text {
-  display:flex; flex:1; align-items:center; justify-content:center;
+  display:flex; align-items:center; justify-content:center;
   font-size:1.48cqw; letter-spacing:-.03em; white-space:nowrap;
 }
 .player {
@@ -210,7 +247,7 @@ h1 { text-align:center; font-size:10cqw }
     left:calc(var(--mx,var(--left)) / 7.5 * 1%);
     top:calc((var(--my,var(--top)) + 42) / 7.5 * 1cqw);
     width:calc(var(--mw,var(--w)) / 7.5 * 1%);
-    height:calc(var(--mh,var(--h)) / 7.5 * 1cqw);
+    --open-height:calc(var(--mh,var(--h)) / 7.5 * 1cqw);
   }
   .bar { padding-left:.44em }
   .bar button { aspect-ratio:.79 }

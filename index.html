@@ -1,8 +1,21 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Calvin Pun, software engineer and NYU computer science and mathematics student in New York. Selected projects and contact information.">
 <title>Calvin Pun — Software Engineer</title>
-<link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="style.css">
+<script defer src="art.js"></script>
+<script defer src="intro.js"></script>
+<script defer blocking="render" src="main.js"></script></head>
 <body id="top">
+  <dialog class="intro" autofocus aria-label="Calvin Pun intro">
+    <div class="intro-sheet" aria-hidden="true">
+      <canvas class="ribbon"></canvas>
+      <canvas class="tile"></canvas>
+      <div class="type-stack"></div>
+    </div>
+    <div class="window tint" aria-hidden="true">
+      <div class="bar">portfolio <span>×</span></div>
+    </div>
+  </dialog>
   <div class="hero">
     <canvas class="field" aria-hidden="true"></canvas>
     <header>
@@ -77,5 +90,4 @@
 <section id="about"><h2>About me</h2><p>I grew up on the Lower East Side of Manhattan. At NYU, I split my time between computer science and mathematics. I’m building <a href="https://cloudjoe.com">CloudJoe</a>, a home for your photos and videos on storage you control. I like building tools for everyday problems, from finding a photo in a crowded library to figuring out which process is using a port. Away from the keyboard, I’m into photography, jazz and chess.</p></section>
 <section id="contact"><h2>Get in touch</h2><a href="mailto:cp4295@nyu.edu">cp4295@nyu.edu</a></section></main>
 <footer>© Calvin Pun<a href="#top">Back to top</a></footer>
-<script src="art.js"></script>
-<script src="main.js"></script></body></html>
+</body></html>
