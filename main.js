@@ -21,18 +21,31 @@ const easing = 'cubic-bezier(.18,.78,.2,1)';
 // Left, top, width, height, stacking order, ink and optional phone coordinates.
 // The two words share a baseline range but keep independent rhythms.
 const layout = [
-  [0,  143,147,211,3,'violet'],
+  [0,  143,147,211,3,'accent'],
   [140,208,140,184,4,'path'],
   [272,117,111,204,2,'black'],
   [376,177,137,185,4,'ascii'],
-  [507,108,108,208,2,'gold'],
+  [507,108,108,208,2,'secondary'],
   [608,171,138,187,3,'black'],
   [793,122,144,217,2,'outline', 40,414],
   [931,192,133,182,4,'path', 179,465],
   [1058,139,141,191,2,'black', 307,423]
 ];
-const inks = ['violet','black','ascii','gold','outline'];
+const inks = ['accent','black','ascii','secondary','outline'];
 const nameText = document.querySelector('h1').textContent.replace(/\s/g,'');
+function wireMinimize(panel,label) {
+  const collapse = panel.querySelector('.bar button');
+  function minimize(value) {
+    panel.classList.toggle('compact',value);
+    collapse.title=(value?'Restore ':'Minimize ')+label;
+    collapse.setAttribute('aria-label',collapse.title);
+    collapse.setAttribute('aria-expanded',!value);
+  }
+  collapse.onclick=()=>minimize(!panel.classList.contains('compact'));
+  minimize(false);
+  return minimize;
+}
+const minimizeBio = wireMinimize(studio.querySelector('.role'),'bio.txt');
 const glyphs = layout.map(([x,y,w,h,z,initial,mx=x,my=y],index) => {
   const letter = nameText[index];
   const panel = document.createElement('div');
@@ -41,7 +54,7 @@ const glyphs = layout.map(([x,y,w,h,z,initial,mx=x,my=y],index) => {
   panel.innerHTML='<div class="bar"><span></span><button type="button"></button></div>'+
     '<button class="drawing" type="button" aria-label="Change style of '+letter+'" title="Change letter style"></button>';
   const label = panel.querySelector('span');
-  const collapse = panel.querySelector('.bar button');
+  const minimize = wireMinimize(panel,letter);
   const drawing = panel.querySelector('.drawing');
   const variants = nodes[letter] ? ['path',...inks] : inks;
   function render(style, animate=true) {
@@ -52,16 +65,8 @@ const glyphs = layout.map(([x,y,w,h,z,initial,mx=x,my=y],index) => {
       {opacity:.25,translate:'0 18%'},{opacity:1,translate:'0 0'}
     ], {duration:360,easing});
   }
-  function minimize(value) {
-    panel.classList.toggle('compact',value);
-    collapse.title=(value?'Restore ':'Minimize ')+letter;
-    collapse.setAttribute('aria-label',collapse.title);
-    collapse.setAttribute('aria-expanded',!value);
-  }
-  collapse.onclick=()=>minimize(!panel.classList.contains('compact'));
   drawing.onclick=()=>render(variants[(variants.indexOf(drawing.dataset.style)+1)%variants.length]);
   render(initial,false);
-  minimize(false);
   letters.append(panel);
   return {panel,render,initial,minimize};
 });
@@ -71,6 +76,7 @@ const field=makeField(document.querySelector('.field'));
 const canvas=document.querySelector('.art canvas');
 const ctx=canvas.getContext('2d');
 const swatches=[...document.querySelectorAll('.palette button')];
+const defaultInk=swatches.find(button=>button.getAttribute('aria-pressed')==='true');
 const shapes=['knot','loop','wave'];
 let stamp, color, shape=0, yaw=0, pitch=.24, spin;
 let elapsed=0, targetX=0, targetY=0, px=0, py=0;
@@ -83,8 +89,9 @@ function paintField() {
   field.paint(elapsed,px,py,color);
 }
 function setColor(button) {
-  color=button.style.getPropertyValue('--swatch');
+  color=getComputedStyle(button).getPropertyValue('--swatch').trim();
   hero.style.setProperty('--accent',color);
+  hero.classList.toggle('film',button!==defaultInk);
   for(const item of swatches) item.setAttribute('aria-pressed',item===button);
   stamp=createStamp(ctx,color);
   draw();
@@ -92,7 +99,7 @@ function setColor(button) {
 }
 for(const button of swatches) button.onclick=()=>setColor(button);
 field.size();
-setColor(swatches[2]);
+setColor(defaultInk);
 new ResizeObserver(()=>{
   field.size();
   paintField();
@@ -145,7 +152,6 @@ canvas.onkeydown=e=>{
 // available over the glyphs, and the meter controls outside the drag stack.
 const panels=[...studio.querySelectorAll('.window')];
 const player=document.querySelector('.player');
-const cursor=studio.querySelector('.cursor');
 let front=10;
 const clamp=(n,low,high)=>Math.max(low,Math.min(n,high));
 function removeOffset(panel) {
@@ -200,11 +206,10 @@ hero.onpointermove=e=>{
   targetY=(e.clientY-bounds.top)/bounds.height-.5;
 };
 hero.onpointerleave=()=>targetX=targetY=0;
-const layers=[...panels,cursor];
 function positionLayers() {
   const scale=Math.min(1,studio.clientWidth/1100);
-  layers.forEach((layer,i)=>{
-    const rate=layer===cursor?46:i%2===0?7:-5;
+  panels.forEach((layer,i)=>{
+    const rate=i%2===0?7:-5;
     const drift=layer===player?0:Math.sin(elapsed*1.2+i*1.53)*2.4;
     layer.style.setProperty('--dx',(px*rate*scale).toFixed(2)+'px');
     layer.style.setProperty('--dy',((py*rate+drift)*scale).toFixed(2)+'px');
@@ -256,7 +261,7 @@ syncMotion();
 
 function assemble() {
   if(paused) return;
-  const parts=[...panels.filter(panel=>panel!==player),cursor];
+  const parts=panels.filter(panel=>panel!==player);
   parts.forEach((panel,index)=>{
     for (const effect of panel.getAnimations()) effect.cancel();
     const letter=index<glyphs.length;
@@ -271,6 +276,7 @@ function assemble() {
 let mix=0;
 function arrange(remix) {
   restorePositions();
+  minimizeBio(false);
   mix=remix?mix+1:0;
   glyphs.forEach(({panel,initial,render,minimize},i)=>{
     minimize(false);
@@ -282,7 +288,7 @@ function arrange(remix) {
   });
   showShape(mix%shapes.length);
   if(!remix) {
-    setColor(swatches[2]);
+    setColor(defaultInk);
     elapsed=px=py=0;
     positionLayers();
     paintField();

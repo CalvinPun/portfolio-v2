@@ -23,11 +23,12 @@
         <div class="letters"></div>
         <div class="window palette" role="group" aria-label="Ink color">
           <div class="grip" title="Drag palette" aria-hidden="true"></div>
-          <button aria-label="Lavender" style="--swatch:#bcabfa"></button>
-          <button aria-label="Periwinkle" style="--swatch:#9575ff"></button>
-          <button aria-label="Violet" style="--swatch:#7446ed" aria-pressed="true"></button>
-          <button aria-label="Indigo" style="--swatch:#4523ad"></button>
-          <button aria-label="Black" style="--swatch:#201d29"></button>
+          <button aria-label="Violet" style="--swatch:var(--violet)" aria-pressed="true"></button>
+          <button aria-label="Powder blue" style="--swatch:#b4cff3"></button>
+          <button aria-label="Cornflower blue" style="--swatch:var(--cornflower)"></button>
+          <button aria-label="Gold" class="warm" style="--swatch:var(--gold)"></button>
+          <button aria-label="Apricot" class="warm" style="--swatch:#feb569"></button>
+          <button aria-label="Ink black" style="--swatch:var(--black)"></button>
         </div>
 
         <figure class="window art">
@@ -39,11 +40,9 @@
           </figcaption>
           <canvas tabindex="0" aria-label="Interactive ASCII knot"></canvas>
         </figure>
-        <div class="window role">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M10 0h4v7h2V5h2V3h4v4h-2v2h-3v1h7v4h-7v1h3v2h2v4h-4v-2h-2v-2h-2v7h-4v-7H8v2H6v2H2v-4h2v-2h3v-1H0v-4h7V9H4V7H2V3h4v2h2v2h2z"/>
-          </svg>
-          Software Engineer
+        <div class="window role tint">
+          <div class="bar"><span>bio.txt</span><button type="button"></button></div>
+          <div class="bio-text">cs + math @ nyu</div>
         </div>
         <div class="window player" role="group" aria-label="Animation controls">
           <button id="replay" aria-label="Reset and replay" title="Reset and replay">
@@ -57,10 +56,6 @@
             <svg viewBox="0 0 20 20"><path d="M2 5h2c5 0 6 10 11 10h3m-3-3 3 3-3 3M2 15h2c2 0 3-1.4 4-3m4-4c1-1.6 2-3 4-3h2m-3-3 3 3-3 3"/></svg>
           </button>
         </div>
-
-        <svg class="cursor" aria-hidden="true" viewBox="0 0 34 44">
-          <path d="M2 2h3v3h3v3h3v3h3v3h3v3h3v3h3v3h3v3h3v3H18v4h3v5h2v4h-7v-4h-2v-4h-2v-4H9v3H6v3H2z"/>
-        </svg>
       </div>
     </div>
     <div class="baseline">

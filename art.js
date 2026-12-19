@@ -39,6 +39,8 @@ function createStamp(ctx, color) {
   const sheet=document.createElement('canvas');
   const ramp='.:~+*xo%#@M';
   const rgb=color.match(/[0-9a-f]{2}/gi).map(n=>parseInt(n,16));
+  // Leave more of the ramp for shadows when drawing with pale inks.
+  const mid=(rgb[0]*.299+rgb[1]*.587+rgb[2]*.114)>150 ? 3 : 6;
   sheet.width=32*ramp.length;
   sheet.height=32;
   const brush=sheet.getContext('2d');
@@ -46,7 +48,7 @@ function createStamp(ctx, color) {
   brush.textAlign='center';
   brush.textBaseline='middle';
   for(let i=0;i<ramp.length;i++){
-    const mix = rgb.map(v=>Math.round(i<6 ? v+(255-v)*(6-i)/9 : v*(1-(i-6)*.064)));
+    const mix = rgb.map(v=>Math.round(i<mid ? v+(255-v)*(mid-i)/9 : v*(1-(i-mid)*.064)));
     brush.fillStyle='rgb('+mix.join(',')+')';
     brush.fillText(ramp[i],16+32*i,17);
     if(i>=9) {
