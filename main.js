@@ -99,11 +99,8 @@ hero.classList.add('ready');
 const field=makeField(document.querySelector('.field'));
 const canvas=document.querySelector('.art canvas');
 const ctx=canvas.getContext('2d');
-const swatches=[...document.querySelectorAll('.palette button')];
-const defaultInk=swatches.find(button=>button.getAttribute('aria-pressed')==='true');
 const shapes=['knot','loop','wave'];
-let color=getComputedStyle(defaultInk).getPropertyValue('--swatch').trim();
-let stamp, shape=0, yaw=0, pitch=.24, spin;
+let color, stamp, shape=0, yaw=0, pitch=.24, spin;
 let elapsed=0, targetX=0, targetY=0, px=0, py=0;
 function draw() {
   if(!stamp || !canvas.width || !canvas.height) return;
@@ -113,16 +110,98 @@ function draw() {
 function paintField() {
   field.paint(elapsed,px,py,color);
 }
-function setColor(button) {
-  color=getComputedStyle(button).getPropertyValue('--swatch').trim();
+// Each chip remembers its shade. Keep the original inks shared with the intro.
+const palette=studio.querySelector('.palette');
+const shades=document.querySelector('#shades');
+const theme=getComputedStyle(hero);
+const baseInk=name=>theme.getPropertyValue('--'+name).trim();
+const families=[
+  {name:'Violet', index:2, tones:['#b49af6','#946bf4',baseInk('violet'),'#5b32c4','#402588']},
+  {name:'Cornflower blue', index:1, tones:['#a9c9ef',baseInk('cornflower'),'#5088d5','#3466b0','#244579']},
+  {name:'Sage green', index:1, tones:['#a6d2b7',baseInk('sage'),'#469b7b','#27785f','#185343']},
+  {name:'Apricot', index:1, tones:['#ffcba2',baseInk('apricot'),'#f08a49','#cb602d','#934024']},
+  {name:'Coral red', index:1, tones:['#f6a4a5',baseInk('coral'),'#da505e','#b83750','#84243e']},
+  {name:'Ink black', index:4, tones:['#abb0bb','#828793','#60646e','#41434b',baseInk('black')]}
+];
+let activeInk;
+function setInk(family,index=family.index) {
+  activeInk=family;
+  family.index=index;
+  color=family.tones[index];
+  family.button.style.setProperty('--swatch',color);
+  for(const item of families) item.button.setAttribute('aria-pressed',item===family);
   hero.style.setProperty('--accent',color);
-  hero.classList.toggle('film',button!==defaultInk);
-  for(const item of swatches) item.setAttribute('aria-pressed',item===button);
+  // Pair pale swatches with a deeper letter and dark swatches with a lighter one.
+  hero.style.setProperty('--secondary',family.tones[index<2?index+2:index-2]);
+  hero.classList.toggle('film',color!==baseInk('violet'));
+  if(!stamp) return;
   stamp=createStamp(ctx,color);
   draw();
   paintField();
 }
-for(const button of swatches) button.onclick=()=>setColor(button);
+function closeShades() {
+  shades.hidden=true;
+  activeInk.button.setAttribute('aria-expanded',false);
+}
+function swatch(label,ink) {
+  const button=document.createElement('button');
+  button.type='button';
+  button.setAttribute('aria-label',label);
+  button.style.setProperty('--swatch',ink);
+  return button;
+}
+function toggleShades(family,keyboard) {
+  const closing=family===activeInk && !shades.hidden;
+  closeShades();
+  if(closing) return;
+  setInk(family);
+  family.button.setAttribute('aria-expanded',true);
+  shades.setAttribute('aria-label',family.name+' shades');
+  shades.replaceChildren(...family.tones.map((ink,index)=>{
+    const button=swatch(family.name+' shade '+(index+1)+' of 5',ink);
+    button.setAttribute('aria-pressed',index===family.index);
+    button.onclick=()=>{
+      setInk(family,index);
+      closeShades();
+      family.button.focus({preventScroll:true});
+    };
+    return button;
+  }));
+  const rect=palette.getBoundingClientRect();
+  const top=Math.max(0,hero.querySelector('header').getBoundingClientRect().bottom);
+  shades.classList.toggle('below',rect.top-top<Math.max(rect.height,36)+10);
+  palette.style.zIndex=++front;
+  shades.hidden=false;
+  if(keyboard) shades.children[family.index].focus({preventScroll:true});
+}
+for(const family of families) {
+  const button=swatch(family.name,family.tones[family.index]);
+  family.button=button;
+  button.setAttribute('aria-expanded',false);
+  button.setAttribute('aria-controls','shades');
+  button.onclick=e=>toggleShades(family,e.detail===0);
+  palette.insertBefore(button,shades);
+}
+setInk(families[0]);
+palette.addEventListener('keydown',e=>{
+  if(shades.hidden) return;
+  if(e.key==='Escape') {
+    e.stopPropagation();
+    closeShades();
+    activeInk.button.focus({preventScroll:true});
+  } else if(shades.contains(e.target) && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    const index=[...shades.children].indexOf(e.target);
+    const count=shades.childElementCount;
+    shades.children[(index+count+(e.key==='ArrowRight'?1:-1))%count].focus({preventScroll:true});
+  }
+});
+function dismissShades(e) {
+  if(!shades.hidden && (!palette.contains(e.target) || e.target.closest('.grip'))) closeShades();
+}
+document.addEventListener('pointerdown',dismissShades);
+document.addEventListener('focusin',dismissShades);
+
 // The intro has its own canvases. Size the hero and draw its first frame
 // only when it becomes visible, after the opening prints have finished.
 function startHero() {
@@ -211,6 +290,7 @@ function removeOffset(panel) {
   panel.querySelector('.lights')?.classList.remove('spread');
 }
 function restorePositions() {
+  closeShades();
   for(const panel of panels) removeOffset(panel);
   studio.classList.remove('moved');
   front=10;

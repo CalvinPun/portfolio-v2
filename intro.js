@@ -91,7 +91,7 @@ function makeTile(tile,accent) {
   const ctx=sheet.getContext('2d');
   const mark=new Path2D(outlines.c);
   const palette=getComputedStyle(tile);
-  const [paper,ink,blue,orange,gold]=['paper','ink','cornflower','apricot','gold']
+  const [paper,ink,blue,orange,coral]=['paper','ink','cornflower','apricot','coral']
     .map(name=>palette.getPropertyValue('--'+name).trim());
   // Keep all 18 rows inside a 4096 px texture, including on Retina screens.
   const size=Math.min(216,Math.ceil(tile.clientWidth*devicePixelRatio));
@@ -222,7 +222,7 @@ function makeTile(tile,accent) {
     }],
     [t=>{ rim(ink,2,9); marquee(t,ink,3,5); },
      typeset(ink,'0101010101010101')],
-    [t=>{ marquee(1-t,accent,14,10); corners(gold,10); },
+    [t=>{ marquee(1-t,accent,14,10); corners(coral,10); },
      t=>symbols(1-t)],
     [t=>{ shadow(ink,6*t); rim(accent,8,2); },
      t=>{
@@ -235,11 +235,11 @@ function makeTile(tile,accent) {
     }],
     [t=>{
       rim(ink,3);
-      ctx.fillStyle=gold;
+      ctx.fillStyle=coral;
       ctx.fillRect(-3,172-172*t,186,8);
     }, t=>{
       const edge=152-t*156;
-      ctx.fillStyle=gold;
+      ctx.fillStyle=coral;
       ctx.fillRect(-14,-4,156,edge+4);
       fill(paper);
       ctx.beginPath();
@@ -273,7 +273,7 @@ function makeTile(tile,accent) {
       ctx.translate(-6,6*t);
       rim(orange,3);
     },t=>copies(6,-4*t,orange)],
-    [t=>{ rim(gold,7,2); brackets(ink,78-60*t); },
+    [t=>{ rim(coral,7,2); brackets(ink,78-60*t); },
      t=>{
       fill(orange);
       ctx.clip(mark);
@@ -408,7 +408,7 @@ function playIntro(dialog,accent,assemble,onClose) {
   // refresh rate without changing the hard cuts between rows and inks.
   const entries=[0,83,208,292,417,500,625];
   const select=opening.duration+entries.at(-1)+540;
-  const colors=['ink','powder','apricot','cornflower','gold','violet'];
+  const colors=['ink','sage','apricot','cornflower','coral','violet'];
   const cycle=colors.length*120, open=select+cycle;
   const expand=860, cover=open+expand, reveal=cover+240;
   const end=dialog.animate([{opacity:1},{opacity:0}],{duration:reveal,easing:'step-end'});
