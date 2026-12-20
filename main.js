@@ -79,10 +79,11 @@ const ctx=canvas.getContext('2d');
 const swatches=[...document.querySelectorAll('.palette button')];
 const defaultInk=swatches.find(button=>button.getAttribute('aria-pressed')==='true');
 const shapes=['knot','loop','wave'];
-let stamp, color, shape=0, yaw=0, pitch=.24, spin;
+let color=getComputedStyle(defaultInk).getPropertyValue('--swatch').trim();
+let stamp, shape=0, yaw=0, pitch=.24, spin;
 let elapsed=0, targetX=0, targetY=0, px=0, py=0;
 function draw() {
-  if(!canvas.width || !canvas.height) return;
+  if(!stamp || !canvas.width || !canvas.height) return;
   ctx.clearRect(0,0,canvas.width,canvas.height);
   drawKnot(ctx,stamp,shape+1,yaw,pitch);
 }
@@ -99,19 +100,23 @@ function setColor(button) {
   paintField();
 }
 for(const button of swatches) button.onclick=()=>setColor(button);
-field.size();
-setColor(defaultInk);
-new ResizeObserver(()=>{
-  field.size();
-  paintField();
-}).observe(hero);
-new ResizeObserver(([entry])=>{
-  const {width,height}=entry.contentRect;
-  const scale=Math.max(2,Math.min(3,window.devicePixelRatio));
-  canvas.width=Math.round(width*scale);
-  canvas.height=Math.round(height*scale);
-  draw();
-}).observe(canvas);
+// The intro has its own canvases. Size the hero and draw its first frame
+// only when it becomes visible, after the opening prints have finished.
+function startHero() {
+  stamp=createStamp(ctx,color);
+  new ResizeObserver(()=>{
+    field.size();
+    paintField();
+  }).observe(hero);
+  new ResizeObserver(([entry])=>{
+    const {width,height}=entry.contentRect;
+    const scale=Math.max(2,Math.min(3,window.devicePixelRatio));
+    canvas.width=Math.round(width*scale);
+    canvas.height=Math.round(height*scale);
+    draw();
+  }).observe(canvas);
+  syncMotion();
+}
 
 function showShape(index) {
   shape=index;
@@ -316,16 +321,26 @@ function assemble(start=0) {
   return effects;
 }
 function openPortfolio() {
-  if(paused) return;
-  if(!intro.showModal || !window.Path2D || window.scrollY>0) {
-    assemble();
+  if(paused || (location.hash && location.hash!=='#top')) {
+    startHero();
     return;
   }
-  playIntro(intro,color,assemble,syncMotion);
+  if(!intro.showModal || !window.Path2D || window.scrollY>0) {
+    assemble();
+    startHero();
+    return;
+  }
+  playIntro(intro,color,assemble,startHero);
   syncMotion();
 }
 let mix=0;
 function arrange(remix) {
+  if(!remix) {
+    // A reset can interrupt a remix. Leave the looping CSS textures alone.
+    for(const effect of studio.getAnimations({subtree:true})) {
+      if(!effect.animationName && !effect.transitionProperty) effect.cancel();
+    }
+  }
   restorePositions();
   minimizeBio(false);
   mix=remix?mix+1:0;
@@ -338,16 +353,8 @@ function arrange(remix) {
     panel.style.setProperty('--shift',shift.toFixed(2)+'cqw');
   });
   showShape(mix%shapes.length);
-  if(remix) {
-    if(!paused) assemble();
-    return;
-  }
-  setColor(defaultInk);
-  elapsed=px=py=0;
-  positionLayers();
-  paintField();
-  openPortfolio();
+  if(remix && !paused) assemble();
 }
-document.querySelector('#replay').onclick=()=>arrange(false);
+document.querySelector('#reset').onclick=()=>arrange(false);
 document.querySelector('#remix').onclick=()=>arrange(true);
-if(!location.hash || location.hash==='#top') openPortfolio();
+openPortfolio();

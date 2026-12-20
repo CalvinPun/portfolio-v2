@@ -9,7 +9,7 @@
   <dialog class="intro" autofocus aria-label="Calvin Pun intro">
     <div class="intro-sheet" aria-hidden="true">
       <canvas class="ribbon"></canvas>
-      <canvas class="tile"></canvas>
+      <div class="tile"><canvas></canvas></div>
       <div class="type-stack"></div>
     </div>
     <div class="window tint" aria-hidden="true">
@@ -37,10 +37,10 @@
         <div class="window palette" role="group" aria-label="Ink color">
           <div class="grip" title="Drag palette" aria-hidden="true"></div>
           <button aria-label="Violet" style="--swatch:var(--violet)" aria-pressed="true"></button>
-          <button aria-label="Powder blue" style="--swatch:#b4cff3"></button>
+          <button aria-label="Powder blue" style="--swatch:var(--powder)"></button>
           <button aria-label="Cornflower blue" style="--swatch:var(--cornflower)"></button>
           <button aria-label="Gold" class="warm" style="--swatch:var(--gold)"></button>
-          <button aria-label="Apricot" class="warm" style="--swatch:#feb569"></button>
+          <button aria-label="Apricot" class="warm" style="--swatch:var(--apricot)"></button>
           <button aria-label="Ink black" style="--swatch:var(--black)"></button>
         </div>
 
@@ -58,7 +58,7 @@
           <div class="bio-text">cs + math @ nyu</div>
         </div>
         <div class="window player" role="group" aria-label="Animation controls">
-          <button id="replay" aria-label="Reset and replay" title="Reset and replay">
+          <button id="reset" aria-label="Reset windows" title="Reset windows">
             <svg viewBox="0 0 20 20"><path d="M3 9a7 7 0 1 1 1 5M3 4v6h6"/></svg>
           </button>
           <button id="pause" title="Pause motion" aria-label="Pause motion">
