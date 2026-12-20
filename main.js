@@ -34,28 +34,51 @@ const layout = [
 ];
 const inks = ['accent','black','ascii','secondary','outline'];
 const nameText = document.querySelector('h1').textContent.replace(/\s/g,'');
-function wireMinimize(panel,label) {
-  const collapse = panel.querySelector('.bar button');
+const lights = document.querySelector('#window-lights');
+function wireWindow(panel,label) {
+  const controls=lights.content.cloneNode(true);
+  const [close,collapse,zoom]=controls.querySelectorAll('button');
+  panel.querySelector('.bar').prepend(controls);
+  close.setAttribute('aria-label','Close '+label);
+  zoom.setAttribute('aria-label','Zoom '+label);
+  zoom.setAttribute('aria-pressed',false);
   function minimize(value) {
+    if(value) zoom.setAttribute('aria-pressed',false);
     panel.classList.toggle('compact',value);
-    collapse.title=(value?'Restore ':'Minimize ')+label;
-    collapse.setAttribute('aria-label',collapse.title);
+    collapse.setAttribute('aria-label',(value?'Restore ':'Minimize ')+label);
     collapse.setAttribute('aria-expanded',!value);
   }
+  close.onclick=e=>{
+    panel.hidden=true;
+    if(e.detail===0) document.querySelector('#reset').focus({preventScroll:true});
+  };
   collapse.onclick=()=>minimize(!panel.classList.contains('compact'));
+  zoom.onclick=()=>{
+    const enlarge=zoom.getAttribute('aria-pressed')!=='true';
+    if(enlarge) {
+      minimize(false);
+      panel.style.zIndex=++front;
+      setZoomOrigin(panel);
+    }
+    zoom.setAttribute('aria-pressed',enlarge);
+  };
   minimize(false);
-  return minimize;
+  return ()=>{
+    panel.hidden=false;
+    minimize(false);
+  };
 }
-const minimizeBio = wireMinimize(studio.querySelector('.role'),'bio.txt');
+const restoreBio = wireWindow(studio.querySelector('.role'),'bio.txt');
+const restoreArt = wireWindow(studio.querySelector('.art'),'ASCII art');
 const glyphs = layout.map(([x,y,w,h,z,initial,mx=x,my=y],index) => {
   const letter = nameText[index];
   const panel = document.createElement('div');
   panel.className='window letter'+([0,2,4,7].includes(index)?' tint':'');
   panel.style.cssText='--left:'+x+';--top:'+y+';--w:'+w+';--h:'+h+';--z:'+z+';--mx:'+mx+';--my:'+my;
-  panel.innerHTML='<div class="bar"><span></span><button type="button"></button></div>'+
-    '<button class="drawing" type="button" aria-label="Change style of '+letter+'" title="Change letter style"></button>';
+  panel.innerHTML='<div class="bar"><span></span></div>'+
+    '<button class="drawing" type="button" aria-label="Change style of '+letter+'"></button>';
   const label = panel.querySelector('span');
-  const minimize = wireMinimize(panel,letter);
+  const restore = wireWindow(panel,letter);
   const drawing = panel.querySelector('.drawing');
   const variants = nodes[letter] ? ['path',...inks] : inks;
   function render(style, animate=true) {
@@ -69,7 +92,7 @@ const glyphs = layout.map(([x,y,w,h,z,initial,mx=x,my=y],index) => {
   drawing.onclick=()=>render(variants[(variants.indexOf(drawing.dataset.style)+1)%variants.length]);
   render(initial,false);
   letters.append(panel);
-  return {panel,render,initial,minimize};
+  return {panel,render,initial,restore};
 });
 hero.classList.add('ready');
 
@@ -160,10 +183,32 @@ const panels=[...studio.querySelectorAll('.window')];
 const player=document.querySelector('.player');
 let front=10;
 const clamp=(n,low,high)=>Math.max(low,Math.min(n,high));
+// Zoom outwards from the middle, inwards from the edges of the studio.
+function setZoomOrigin(panel) {
+  const x=panel.offsetLeft+(parseFloat(panel.style.getPropertyValue('--x'))||0);
+  const y=panel.offsetTop+(parseFloat(panel.style.getPropertyValue('--y'))||0);
+  const horizontal=clamp(x/(studio.clientWidth-panel.offsetWidth),0,1);
+  const vertical=clamp(y/(studio.clientHeight-panel.offsetHeight),0,1);
+  panel.style.transformOrigin=horizontal*100+'% '+vertical*100+'%';
+}
+// On touch, let the user choose a light before acting on a tiny target.
+document.addEventListener('click',e=>{
+  const group=e.target.closest('.lights');
+  const previous=studio.querySelector('.lights.spread');
+  previous?.classList.remove('spread');
+  if(!group || group===previous || e.pointerType!=='touch') return;
+  e.stopPropagation();
+  const panel=group.closest('.window');
+  panel.style.zIndex=++front;
+  setZoomOrigin(panel);
+  group.classList.add('spread');
+},true);
 function removeOffset(panel) {
   panel.style.removeProperty('--x');
   panel.style.removeProperty('--y');
   panel.style.removeProperty('z-index');
+  panel.querySelector('.zoom')?.setAttribute('aria-pressed',false);
+  panel.querySelector('.lights')?.classList.remove('spread');
 }
 function restorePositions() {
   for(const panel of panels) removeOffset(panel);
@@ -194,6 +239,7 @@ for(const panel of panels) {
     }
     panel.style.setProperty('--x',clamp(e.clientX-start.x,start.left,start.right)+'px');
     panel.style.setProperty('--y',clamp(e.clientY-start.y,start.top,start.bottom)+'px');
+    if(panel.querySelector('.zoom[aria-pressed=true]')) setZoomOrigin(panel);
   };
   handle.onlostpointercapture=()=>start=null;
   handle.ondblclick=e=>{ if(!e.target.closest('button')) removeOffset(panel) };
@@ -249,8 +295,7 @@ function syncMotion() {
   if(visible && !paused && !intro.open) frameId=requestAnimationFrame(frame);
   hero.classList.toggle('paused',paused);
   hero.classList.toggle('offscreen',!visible || intro.open);
-  pause.title=paused?'Play motion':'Pause motion';
-  pause.setAttribute('aria-label',pause.title);
+  pause.setAttribute('aria-label',paused?'Play motion':'Pause motion');
   if(paused) {
     for(const animation of hero.getAnimations({subtree:true})) {
       if(!animation.animationName) animation.cancel();
@@ -268,7 +313,7 @@ syncMotion();
 // Milliseconds from the first title bar. Alternate across the two words,
 // then bring up the tools around them. Remix uses a shorter cadence.
 const entrances=[
-  // C    a    l    v    i    n    P    u    n    palette knot bio  controls
+  // c    a    l    v    i    n    p    u    n    palette knot bio  controls
   [ 275, 745, 410,   0, 540, 875, 145, 615, 345, 1130, 985, 1270, 1420],
   [ 465, 165, 805, 580,   0, 325, 655, 245, 910, 1010, 1125, 1290, 1420]
 ];
@@ -342,10 +387,11 @@ function arrange(remix) {
     }
   }
   restorePositions();
-  minimizeBio(false);
+  restoreBio();
+  restoreArt();
   mix=remix?mix+1:0;
-  glyphs.forEach(({panel,initial,render,minimize},i)=>{
-    minimize(false);
+  glyphs.forEach(({panel,initial,render,restore},i)=>{
+    restore();
     render(remix?inks[(i*3+mix)%inks.length]:initial,false);
     // Keep the knot clear of the n and alternate high/low title bars.
     const amount = i===5 ? .55 : 1.65;

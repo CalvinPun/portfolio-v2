@@ -89,8 +89,10 @@ function makeRibbon(sheet,accent) {
 function makeTile(tile,accent) {
   const sheet=tile.querySelector('canvas');
   const ctx=sheet.getContext('2d');
-  const mark=new Path2D(outlines.C);
-  const paper='#fafaf7', ink='#19181e', blue='#7dabe8', orange='#feb569', gold='#d2ad56';
+  const mark=new Path2D(outlines.c);
+  const palette=getComputedStyle(tile);
+  const [paper,ink,blue,orange,gold]=['paper','ink','cornflower','apricot','gold']
+    .map(name=>palette.getPropertyValue('--'+name).trim());
   // Keep all 18 rows inside a 4096 px texture, including on Retina screens.
   const size=Math.min(216,Math.ceil(tile.clientWidth*devicePixelRatio));
   const scale=size/196;
@@ -214,7 +216,7 @@ function makeTile(tile,accent) {
       ctx.lineDashOffset=-t*116;
       outline(ink);
       ctx.fillStyle=accent;
-      for(const [x,y] of [[118,51],[65,29],[33,74],[65,119],[118,96],[65,140],[10,74],[65,8]]) {
+      for(const [x,y] of [[116,57],[66,40],[34,74],[66,108],[116,91],[66,128],[11,74],[66,20]]) {
         ctx.fillRect(x-4,y-4,8,8);
       }
     }],

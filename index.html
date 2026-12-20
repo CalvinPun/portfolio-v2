@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Calvin Pun, software engineer and NYU computer science and mathematics student in New York. Selected projects and contact information.">
-<title>Calvin Pun — Software Engineer</title>
-<link rel="stylesheet" href="style.css">
+<title>calvin pun — software engineer</title>
+<link rel="stylesheet" href="style.css?v=glass-2">
 <script defer src="art.js"></script>
-<script defer src="intro.js"></script>
-<script defer blocking="render" src="main.js"></script></head>
+<script defer src="intro.js?v=paper-1"></script>
+<script defer blocking="render" src="main.js?v=glass-2"></script></head>
 <body id="top">
   <dialog class="intro" autofocus aria-label="Calvin Pun intro">
     <div class="intro-sheet" aria-hidden="true">
@@ -16,6 +16,13 @@
       <div class="bar">portfolio <span>×</span></div>
     </div>
   </dialog>
+  <template id="window-lights">
+    <div class="lights">
+      <button type="button" class="close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3.5 3.5 5 5m0-5-5 5"/></svg></button>
+      <button type="button" class="minimize"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7"/><path class="plus" d="M6 2.5v7"/></svg></button>
+      <button type="button" class="zoom"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 7V3h4ZM9 5v4H5Z"/></svg></button>
+    </div>
+  </template>
   <div class="hero">
     <canvas class="field" aria-hidden="true"></canvas>
     <header>
@@ -31,11 +38,11 @@
     </header>
 
     <div class="composition">
-      <h1>Calvin Pun</h1>
+      <h1>calvin pun</h1>
       <div class="studio" role="group" aria-label="Interactive letters spelling Calvin Pun">
         <div class="letters"></div>
         <div class="window palette" role="group" aria-label="Ink color">
-          <div class="grip" title="Drag palette" aria-hidden="true"></div>
+          <div class="grip" aria-hidden="true"></div>
           <button aria-label="Violet" style="--swatch:var(--violet)" aria-pressed="true"></button>
           <button aria-label="Powder blue" style="--swatch:var(--powder)"></button>
           <button aria-label="Cornflower blue" style="--swatch:var(--cornflower)"></button>
@@ -47,25 +54,25 @@
         <figure class="window art">
           <figcaption class="bar">
             <span id="filename" aria-live="polite">knot.ascii</span>
-            <button id="shape" title="Change ASCII shape" aria-label="Change ASCII shape">
+            <button id="shape" aria-label="Change ASCII shape">
               <svg viewBox="0 0 20 20"><path d="M2 5h2c5 0 6 10 11 10h3m-3-3 3 3-3 3M2 15h2c2 0 3-1.4 4-3m4-4c1-1.6 2-3 4-3h2m-3-3 3 3-3 3"/></svg>
             </button>
           </figcaption>
           <canvas tabindex="0" aria-label="Interactive ASCII knot"></canvas>
         </figure>
         <div class="window role tint">
-          <div class="bar"><span>bio.txt</span><button type="button"></button></div>
+          <div class="bar"><span>bio.txt</span></div>
           <div class="bio-text">cs + math @ nyu</div>
         </div>
         <div class="window player" role="group" aria-label="Animation controls">
-          <button id="reset" aria-label="Reset windows" title="Reset windows">
+          <button id="reset" aria-label="Reset windows">
             <svg viewBox="0 0 20 20"><path d="M3 9a7 7 0 1 1 1 5M3 4v6h6"/></svg>
           </button>
-          <button id="pause" title="Pause motion" aria-label="Pause motion">
+          <button id="pause" aria-label="Pause motion">
             <svg viewBox="0 0 20 20"><path class="pause-icon" d="M5 4h3.4v12H5zM12 4h3.4v12H12z"/><path class="play-icon" d="M5 3l11 7-11 7Z"/></svg>
           </button>
-          <div class="meter" aria-hidden="true" title="Drag controls"></div>
-          <button id="remix" title="Remix letters" aria-label="Remix letters">
+          <div class="meter" aria-hidden="true"></div>
+          <button id="remix" aria-label="Remix letters">
             <svg viewBox="0 0 20 20"><path d="M2 5h2c5 0 6 10 11 10h3m-3-3 3 3-3 3M2 15h2c2 0 3-1.4 4-3m4-4c1-1.6 2-3 4-3h2m-3-3 3 3-3 3"/></svg>
           </button>
         </div>
