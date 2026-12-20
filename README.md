@@ -1,2 +1,2 @@
 # portfolio-v2
-second interation of my personal website!
+second iteration of my personal website!
